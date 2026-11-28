@@ -61,9 +61,12 @@ func (t *Transport) Do(ctx context.Context, req *sdk.Request) (*sdk.Response, er
 	if t.logger != nil {
 		t.logger.Printf("HTTP %s %s -> %d", method, protocol.RedactedURL(req.URL), resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, (8<<20)+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(body) > 8<<20 {
+		return nil, fmt.Errorf("%w: response body exceeds limit", sdk.ErrTransport)
 	}
 	headers := map[string]string{}
 	for k, values := range resp.Header {

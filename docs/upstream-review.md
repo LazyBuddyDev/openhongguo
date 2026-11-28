@@ -46,3 +46,7 @@ go vet ./internal/protocol/... ./sdk/... ./internal/contract ./bindings/internal
 修改前 `go test ./...` 已失败：Windows 不提供测试期待的 POSIX `0600`/符号链接行为，媒体测试使用 Unix 假执行脚本，现有生成文件也与定制 SDK 不同步（包括 docgen 未登记的 BriefDock 方法和新增清晰度字段）。本次不扩大范围修改这些既有问题。CLI 定向测试仅跳过基线已确认依赖 POSIX 文件权限的 `TestCLIAnonymousReadsUseShippedClient`。未声称全量测试通过。
 
 未运行真实接口、实际媒体或其他平台绑定运行时验收；未构建/发布红果模块。本记录不能证明用户原有播放问题已解决。
+
+## 2026-11-29 本地响应边界审计
+
+SDK正文解码、默认HTTP传输及契约工具现在读取上限加一字节，超过8MiB明确拒绝，避免静默截断后接受有效JSON前缀；gzip解压也检查展开后大小。SDK和默认Transport分别有先失败后通过的离线边界测试。此为本地修复，未宣称已被上游合并；未更新signer原生实现或设备身份策略。

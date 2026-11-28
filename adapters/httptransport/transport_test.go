@@ -3,11 +3,27 @@ package httptransport
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/beilunyang/openhongguo/sdk"
 )
+
+type oversizedRoundTripper struct{}
+
+func (oversizedRoundTripper) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(strings.Repeat(" ", (8<<20)-2) + "{}EXTRA"))}, nil
+}
+func TestTransportRejectsOversizedBodyBeforeSDKDecoding(t *testing.T) {
+	tr := New()
+	tr.client.Transport = oversizedRoundTripper{}
+	_, err := tr.Do(context.Background(), &sdk.Request{Method: http.MethodGet, URL: "https://example.invalid/"})
+	if !errors.Is(err, sdk.ErrTransport) {
+		t.Fatalf("oversized transport must fail: %v", err)
+	}
+}
 
 func TestTransportRefusesCredentialHeaders(t *testing.T) {
 	tr := New()
